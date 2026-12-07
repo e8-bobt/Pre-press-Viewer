@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pre-press Flipbook Studio — eleventh8</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hammersmith+One&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+/* ==========================================================
+   ELEVENTH8 STYLE GUIDE TOKENS
+   Primary  #3D5919 (dark green)   — nền chính
+   Pop      #FF751F (orange)       — điểm nhấn
+   Paper    #F8F9F0 (light yellow green) — nền/chữ sáng
+   Font     Hammersmith One
+   ========================================================== */
+:root {
+  --green: #3d5919;
+  --orange: #ff751f;
+  --cream: #f8f9f0;
+  --line: rgba(248, 249, 240, .42);       /* đường kẻ mảnh kiểu logo */
+  --line-soft: rgba(248, 249, 240, .18);
+  --green-ink: rgba(0, 0, 0, .16);        /* lớp tối nhẹ trên nền xanh */
+  --paper-stock: #f8f9f0;
+  --font: 'Hammersmith One', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  --head-h: 76px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--green);
+  color: var(--cream);
+  font-family: var(--font);
+  font-weight: 400;
+  letter-spacing: .02em;
+  user-select: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+button, input, label { font-family: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+.up { text-transform: uppercase; letter-spacing: .08em; }
+
+/* ---------- scrollbar ---------- */
+::-webkit-scrollbar { height: 6px; width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--cream); }
+
+/* ==========================================================
+   HEADER — logo PNG + tiêu đề gạch chân như style guide
+   ========================================================== */
+.head {
+  flex: none;
+  min-height: var(--head-h);
+  display: flex; align-items: stretch; flex-wrap: nowrap;
+  border-bottom: 2px solid var(--cream);
+  position: relative; z-index: 40;
+  background: var(--green);
+}
+.brand { flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; gap: 18px; padding-right: 18px; }
+.brand-logo {
+  height: var(--head-h); width: auto; display: block;
+  /* ảnh logo cùng màu #3D5919 nên hòa liền vào nền */
+  margin-bottom: -2px;
+}
+.brand-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 8px 0; }
+.brand-title {
+  margin: 0; font-weight: 400; font-size: 17px; line-height: 1.1;
+  text-transform: uppercase; letter-spacing: .09em; color: var(--cream);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  max-width: 34vw;
+}
+.brand-title #book-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.badge {
+  font-size: 11px; padding: 3px 9px; border-radius: 999px;
+  border: 1.5px solid var(--line); color: var(--cream); letter-spacing: .06em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.badge.live { background: var(--orange); border-color: var(--orange); color: var(--cream); }
+.brand-meta {
+  margin-top: 6px; padding-bottom: 4px; align-self: flex-start;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .09em;
+  border-bottom: 2px solid var(--cream);
+}
+
+/* ---------- toolbar ---------- */
+.tools {
+  margin-left: auto; display: flex; align-items: center; flex-wrap: nowrap; gap: 8px;
+  padding: 10px 16px 10px 0;
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 14px;
+  background: transparent; color: var(--cream);
+  border: 1.5px solid var(--line); border-radius: 0;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+  transition: background .15s, color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--cream); background: rgba(248,249,240,.08); }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn.pop { background: var(--orange); border-color: var(--orange); }
+.btn.pop:hover { background: var(--cream); border-color: var(--cream); color: var(--green); }
+.btn.on { background: var(--cream); border-color: var(--cream); color: var(--green); }
+.btn.icon { padding: 0; width: 38px; justify-content: center; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); flex: none; }
+.btn.on .dot { background: var(--orange); }
+
+.seg { display: inline-flex; height: 38px; border: 1.5px solid var(--line); }
+.seg button {
+  background: transparent; border: 0; color: var(--cream); padding: 0 12px;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+}
+.seg button + button { border-left: 1.5px solid var(--line); }
+.seg button:hover { background: rgba(248,249,240,.08); }
+.seg button.on { background: var(--cream); color: var(--green); }
+.swatch { flex: none; width: 11px; height: 11px; border: 1.5px solid var(--green); outline: 1px solid var(--line); }
+.seg button:not(.on) .swatch { border-color: var(--cream); outline: 0; }
+
+.zoom { display: inline-flex; align-items: center; height: 38px; border: 1.5px solid var(--line); }
+.zoom button { background: transparent; border: 0; color: var(--cream); width: 34px; height: 100%; font-size: 18px; line-height: 1; }
+.zoom button:hover { background: rgba(248,249,240,.08); }
+.zoom span { min-width: 50px; text-align: center; font-size: 12px; letter-spacing: .06em; }
+
+/* ==========================================================
+   STATUS BAR
+   ========================================================== */
+.status {
+  flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+  padding: 7px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+  border-bottom: 1px solid var(--line); background: var(--green-ink);
+  position: relative; z-index: 40;
+}
+.status .lbl { opacity: .65; }
+#spread-indicator { color: var(--orange); background: var(--cream); padding: 2px 10px; }
+.status .hint { opacity: .65; text-transform: none; letter-spacing: .03em; }
+#proofing-alert { margin-left: auto; display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: .03em; }
+#proofing-alert svg { width: 15px; height: 15px; flex: none; color: var(--orange); }
+@media (max-width: 900px) { .status .hint { display: none; } }
+
+/* ==========================================================
+   STAGE — nền xanh + đường kẻ chữ thập của logo
+   ========================================================== */
+.stage { flex: 1; min-height: 0; position: relative; overflow: hidden; --padx: 70px; --pady: 18px; }
+#top-ui { flex: none; position: relative; z-index: 40; background: var(--green); }
+#scroller { position: absolute; inset: 0; z-index: 2; display: flex; overflow: auto; padding: var(--pady) var(--padx); overscroll-behavior: contain; }
+@media (max-width: 639px) { .stage { --padx: 10px; } }
+.stage::before, .stage::after { content: ""; position: absolute; background: var(--line); pointer-events: none; z-index: 0; }
+.stage::before { top: 0; bottom: 0; right: 36px; width: 2px; }   /* trục dọc */
+.stage::after  { left: 0; right: 0; bottom: 36px; height: 2px; } /* trục ngang */
+
+#book-zoom-container { position: relative; flex: none; margin: auto; display: flex; align-items: center; justify-content: center; }
+#flipbook { box-shadow: 0 22px 50px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.2); }
+.stf__parent { margin: 0 auto; }
+
+.nav {
+  display: none; align-items: center; justify-content: center; flex: none;
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; border-radius: 0; z-index: 30;
+  background: var(--green); color: var(--cream); border: 1.5px solid var(--cream);
+  transition: background .15s, border-color .15s, opacity .3s;
+}
+.nav:hover { background: var(--orange); border-color: var(--orange); }
+.nav svg { width: 20px; height: 20px; }
+#btn-nav-prev { left: 12px; }
+#btn-nav-next { right: 12px; }
+@media (min-width: 640px) { .nav.show { display: flex; } }
+
+/* ---------- page ---------- */
+.book-page { background: var(--paper-stock); position: relative; overflow: hidden; }
+.book-page img { width: 100%; height: 100%; display: block; object-fit: fill; pointer-events: none; mix-blend-mode: multiply; }
+.book-page::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .035; z-index: 5;
+  background-image: radial-gradient(#000 .65px, transparent .65px); background-size: 8px 8px;
+}
+.gutter-enabled .page-left::after, .gutter-enabled .page-right::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 34px; pointer-events: none; z-index: 15;
+}
+.gutter-enabled .page-left::after  { right: 0; background: linear-gradient(to left,  rgba(0,0,0,.22), rgba(0,0,0,.08) 35%, transparent); }
+.gutter-enabled .page-right::after { left: 0;  background: linear-gradient(to right, rgba(0,0,0,.20), rgba(0,0,0,.06) 35%, transparent); }
+
+/* pre-press guides: cam = xén/bleed, kem (blend difference) = lề an toàn */
+.prepress-overlay { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.show-guides .prepress-overlay { display: block; }
+.guide-trim { position: absolute; inset: 2.2%; border: 2px dashed var(--orange); box-shadow: 0 0 0 999px rgba(255,117,31,.10); }
+.guide-safe { position: absolute; inset: 7.5%; border: 1.5px dashed #fff; mix-blend-mode: difference; }
+.page-tag { position: absolute; top: 6px; right: 8px; background: var(--green); color: var(--cream); font-size: 10px; padding: 2px 7px; letter-spacing: .08em; text-transform: uppercase; }
+
+/* ==========================================================
+   EMPTY STATE — bố cục như trang style guide:
+   khung xanh, ô kem bên trái chứa logo, chữ bên phải
+   ========================================================== */
+.empty {
+  position: relative; display: grid; grid-template-columns: 5fr 7fr;   /* ~ bố cục style guide */
+  width: min(920px, calc(100vw - 2 * var(--padx))); aspect-ratio: 1456 / 836; min-height: 330px;
+  background: var(--green); border: 2px solid var(--cream); cursor: pointer;
+  transition: border-color .2s, box-shadow .2s;
+  box-shadow: 0 22px 50px rgba(0,0,0,.35);
+}
+.empty:hover { border-color: var(--orange); }
+.empty-panel { margin: 8px; background: var(--cream); display: flex; align-items: center; justify-content: center; padding: 8%; }
+.empty-panel img { width: 100%; max-width: 330px; height: auto; display: block; }
+.empty-body { padding: 8% 7% 8% 5%; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; gap: 14px; }
+.empty-body h2 { margin: 0; font-weight: 400; font-size: clamp(22px, 3.4vw, 40px); line-height: 1.08; text-transform: uppercase; letter-spacing: .07em; }
+.empty-body .sub { font-size: clamp(11px, 1.3vw, 14px); text-transform: uppercase; letter-spacing: .09em; border-bottom: 2px solid var(--cream); padding-bottom: 5px; }
+.empty-body p { margin: 0; font-size: clamp(12px, 1.35vw, 15px); line-height: 1.55; opacity: .88; letter-spacing: .02em; max-width: 380px; }
+.empty-body .btn { margin-top: 6px; height: 44px; padding: 0 20px; }
+.empty:hover .btn.pop { background: var(--cream); border-color: var(--cream); color: var(--green); }
+.corner { position: absolute; right: 22px; bottom: 18px; display: flex; align-items: flex-end; gap: 2px; text-transform: uppercase; font-size: 11px; letter-spacing: .08em; line-height: 1; }
+.corner b { font-weight: 400; font-size: 26px; line-height: .8; }
+.empty::before, .empty::after { content: ""; position: absolute; background: var(--cream); }
+.empty::before { top: 0; bottom: 0; right: 8px; width: 2px; opacity: .55; }
+.empty::after  { left: 0; right: 0; bottom: 8px; height: 2px; opacity: .55; }
+@media (max-width: 639px) {
+  .empty { grid-template-columns: 1fr; aspect-ratio: auto; }
+  .empty-panel { padding: 24px; }
+  .empty-panel img { max-width: 150px; }
+  .empty-body { align-items: flex-start; text-align: left; padding: 20px 22px 54px; }
+}
+
+/* ---------- overlays ---------- */
+#drag-overlay { display: none; position: absolute; inset: 14px; z-index: 50; background: rgba(61,89,25,.94); border: 2px dashed var(--orange); flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 8px; }
+#drag-overlay.show { display: flex; }
+#drag-overlay .t { font-size: 22px; text-transform: uppercase; letter-spacing: .08em; }
+#drag-overlay .s { font-size: 13px; opacity: .8; }
+#drag-overlay svg { width: 44px; height: 44px; color: var(--orange); }
+
+#pdf-loader { display: none; position: absolute; inset: 0; z-index: 50; background: rgba(61,89,25,.93); flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+#pdf-loader.show { display: flex; }
+.spin { width: 46px; height: 46px; border: 4px solid var(--line); border-top-color: var(--orange); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#pdf-loader-text { font-size: 14px; text-transform: uppercase; letter-spacing: .09em; }
+.bar { width: min(260px, 60vw); height: 3px; background: var(--line-soft); }
+.bar i { display: block; height: 100%; width: 0; background: var(--orange); transition: width .15s; }
+
+/* ==========================================================
+   FOOTER — slider cam + dải thumbnail
+   ========================================================== */
+.foot { flex: none; display: none; border-top: 2px solid var(--cream); padding: 10px 16px 10px; background: var(--green); position: relative; z-index: 40; }
+.foot.show { display: block; }
+.foot-row { max-width: 1100px; margin: 0 auto 8px; display: flex; align-items: center; gap: 12px; }
+.foot .btn { height: 30px; padding: 0 11px; font-size: 11px; }
+.mobile-only { display: none; }
+@media (max-width: 639px) { .mobile-only { display: inline-flex; } }
+
+input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: 20px; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--line); }
+input[type=range]::-moz-range-track { height: 2px; background: var(--line); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; background: var(--orange); border: 2px solid var(--cream); border-radius: 0; }
+input[type=range]::-moz-range-thumb { width: 10px; height: 10px; background: var(--orange); border: 2px solid var(--cream); border-radius: 0; }
+
+#thumbnail-strip { position: relative; display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 3px 2px 6px; justify-content: flex-start; }
+@media (min-width: 1024px) { #thumbnail-strip { justify-content: center; } }
+.thumb-item { flex: none; width: 40px; height: 62px; padding: 3px; background: var(--green); border: 1.5px solid var(--line); display: flex; flex-direction: column; justify-content: space-between; align-items: center; transition: border-color .15s; }
+.thumb-item:hover { border-color: var(--cream); }
+.thumb-item img { width: 100%; height: 38px; object-fit: cover; display: block; }
+.thumb-item span { font-size: 10px; line-height: 1; letter-spacing: .04em; }
+.thumb-item.active { border-color: var(--orange); background: var(--orange); }
+
+@media (max-width: 1320px) { .head { flex-wrap: wrap; } .tools { flex-wrap: wrap; } }
+@media (max-width: 760px) {
+  :root { --head-h: 60px; }
+  .brand-title { font-size: 14px; }
+  .btn .lab, .seg .lab, .brand-meta { display: none; }
+  .brand-text { padding: 4px 0; }
+  .seg button { padding: 0 10px; }
+  .btn { padding: 0 10px; }
+  .btn.pop .lab { display: inline; }
+  .tools { padding: 8px 12px; margin-left: 0; width: 100%; border-top: 1px solid var(--line-soft); }
+}
+
+/* ==========================================================
+   READING MODE — toolbar nổi, tự ẩn khi không thao tác
+   ========================================================== */
+body.reading #top-ui, body.reading #studio-footer {
+  position: fixed; left: 0; right: 0; z-index: 60;
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .3s;
+}
+body.reading #top-ui { top: 0; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+body.reading #studio-footer { bottom: 0; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
+body.reading.ui-hidden #top-ui { transform: translateY(-105%); opacity: 0; pointer-events: none; box-shadow: none; }
+body.reading.ui-hidden #studio-footer { transform: translateY(105%); opacity: 0; pointer-events: none; box-shadow: none; }
+body.reading.ui-hidden .nav { opacity: 0; pointer-events: none; }
+body.reading.ui-hidden .stage { cursor: none; }
+body.reading .stage::before, body.reading .stage::after { display: none; }
+body.reading #scroller { --pady: 14px; }
+
+#reading-pill {
+  position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 55;
+  background: rgba(61,89,25,.92); border: 1.5px solid var(--line); padding: 5px 14px;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .3s; cursor: pointer;
+}
+body.reading.ui-hidden #reading-pill.has-book { opacity: .85; pointer-events: auto; }
+body.reading.ui-hidden #reading-pill.has-book:hover { opacity: 1; border-color: var(--orange); }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div id="top-ui">
+<header class="head">
+  <div class="brand">
+    <img class="brand-logo" src="assets/logo-lockup.png" alt="eleventh8">
+    <div class="brand-text">
+      <h1 class="brand-title"><span id="book-title">Pre-press Flipbook Studio</span><span id="source-badge" class="badge">Chưa nạp PDF</span></h1>
+      <div id="book-meta" class="brand-meta">Kiểm tra chế bản &amp; lật trang trực quan</div>
+    </div>
+  </div>
+
+  <div class="tools">
+    <label for="pdf-upload-input" class="btn pop">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      <span class="lab">Nạp PDF</span>
+      <input id="pdf-upload-input" type="file" accept="application/pdf" hidden>
+    </label>
+
+    <button id="btn-toggle-guides" class="btn" onclick="toggleGuides()" title="Hiển thị đường xén thành phẩm & lề an toàn">
+      <span class="dot"></span><span class="lab">Xén &amp; Safe zone</span>
+    </button>
+
+    <button id="btn-toggle-gutter" class="btn on" onclick="toggleGutter()" title="Mô phỏng bóng đổ gáy sách">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.25v13m0-13C10.83 5.48 9.25 5 7.5 5S4.17 5.48 3 6.25v13C4.17 18.48 5.75 18 7.5 18s3.33.48 4.5 1.25m0-13C13.17 5.48 14.75 5 16.5 5s3.33.48 4.5 1.25v13C19.83 18.48 18.25 18 16.5 18s-3.33.48-4.5 1.25"/></svg>
+      <span class="lab">Bóng gáy</span>
+    </button>
+
+    <button id="btn-reading" class="btn" onclick="toggleReading()" title="Chế độ đọc: ẩn toolbar tự động, zoom nội dung tới 200% (phím R)">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+      <span class="lab">Đọc</span>
+    </button>
+
+    <div class="seg" title="Màu giấy">
+      <button class="paper-btn" onclick="setPaperStock('#ffffff', this)" title="Giấy couché trắng"><i class="swatch" style="background:#fff"></i><span class="lab">Trắng</span></button>
+      <button class="paper-btn on" onclick="setPaperStock('#f8f9f0', this)" title="Light yellow green #F8F9F0 (mặc định theo style guide)"><i class="swatch" style="background:#f8f9f0"></i><span class="lab">Kem xanh</span></button>
+      <button class="paper-btn" onclick="setPaperStock('#f2ede1', this)" title="Giấy ngà"><i class="swatch" style="background:#f2ede1"></i><span class="lab">Ngà</span></button>
+    </div>
+
+    <div class="zoom">
+      <button onclick="changeZoom(-0.15)" title="Thu nhỏ">−</button>
+      <span id="zoom-level">100%</span>
+      <button onclick="changeZoom(0.15)" title="Phóng to">+</button>
+    </div>
+
+    <button class="btn icon" onclick="toggleFullscreen()" title="Toàn màn hình">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ===== STATUS ===== -->
+<div class="status">
+  <span class="lbl">Trạng thái</span>
+  <span id="spread-indicator">Trống</span>
+  <span class="hint">Kéo góc trang · phím ◀ ▶ · R: chế độ đọc · Ctrl + cuộn: zoom</span>
+  <div id="proofing-alert">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <span id="proofing-alert-text">Sẵn sàng — kéo thả hoặc bấm “Nạp PDF” để bắt đầu.</span>
+  </div>
+</div>
+
+</div>
+
+<!-- ===== STAGE ===== -->
+<main id="drop-zone" class="stage">
+  <div id="drag-overlay">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.9A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+    <div class="t">Thả file PDF vào đây</div>
+    <div class="s">Tự động nhận diện tỷ lệ khổ trang và dựng khung lật sách</div>
+  </div>
+
+  <div id="pdf-loader">
+    <div class="spin"></div>
+    <p id="pdf-loader-text" style="margin:0">Đang xử lý file PDF...</p>
+    <div class="bar"><i id="pdf-loader-bar"></i></div>
+  </div>
+
+  <button id="btn-nav-prev" class="nav" onclick="flipPrev()" title="Trang trước (←)">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+  </button>
+
+  <div id="scroller">
+    <div id="book-zoom-container" class="gutter-enabled">
+      <div id="flipbook"></div>
+    </div>
+  </div>
+
+  <button id="btn-nav-next" class="nav" onclick="flipNext()" title="Trang sau (→)">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+  </button>
+</main>
+
+<div id="reading-pill" onclick="wakeUI()" title="Chạm để hiện thanh công cụ"></div>
+
+<!-- ===== FOOTER ===== -->
+<footer id="studio-footer" class="foot">
+  <div class="foot-row">
+    <button class="btn" onclick="flipToPage(0)">Bìa đầu</button>
+    <button class="btn mobile-only" onclick="flipPrev()">◀</button>
+    <input id="page-slider" type="range" min="0" max="0" value="0">
+    <button class="btn mobile-only" onclick="flipNext()">▶</button>
+    <button class="btn" onclick="flipToPage(totalPagesCount - 1)">Bìa cuối</button>
+  </div>
+  <div id="thumbnail-strip"></div>
+</footer>
+
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+const HERO_LOGO = "assets/logo-square.png";
+
+// ==========================================
+// 1. STATE & EMPTY STATE
+// ==========================================
+let pageFlip = null;
+let currentZoom = 1;
+let isPdfMode = false;
+let pdfPageImages = [];
+let totalPagesCount = 0;
+let pageAspectRatio = 1057.5 / 1687.5;
+let pdfDoc = null, pageBase = null, renderScale = 0;
+let readingMode = false;
+
+const $ = (id) => document.getElementById(id);
+const curIndex = () => (pageFlip ? pageFlip.getCurrentPageIndex() : 0);
+const zoomRange = () => (readingMode ? { min: 1, max: 2 } : { min: 0.7, max: 1.75 });
+
+function setNavVisible(v) {
+  $('btn-nav-prev').classList.toggle('show', v);
+  $('btn-nav-next').classList.toggle('show', v);
+}
+
+function renderEmptyState() {
+  $('studio-footer').classList.remove('show');
+  setNavVisible(false);
+  $('book-zoom-container').innerHTML = `
+    <label for="pdf-upload-input" class="empty">
+      <div class="empty-panel"><img src="${HERO_LOGO}" alt="eleventh8"></div>
+      <div class="empty-body">
+        <h2>Pre-press<br>Flipbook Studio</h2>
+        <span class="sub">Kiểm tra chế bản</span>
+        <p>Kéo thả file PDF vào đây hoặc bấm để chọn từ máy. Tự động nhận diện khổ trang, đường xén (bleed) và lề an toàn.</p>
+        <span class="btn pop">Chọn tệp .PDF</span>
+      </div>
+      <div class="corner">ELEVENTH<b>8</b></div>
+    </label>`;
+}
+
+// Kích thước sách: vừa khít vùng stage (zoom 100% = fit), sau đó nhân với mức zoom.
+// Zoom làm sách lớn thật nên vùng #scroller tự có thanh cuộn để di chuyển trong nội dung.
+function getBookDimensions() {
+  const stage = $('drop-zone');
+  const cs = getComputedStyle(stage);
+  const padx = parseFloat(cs.getPropertyValue('--padx')) || 70;
+  const pady = (readingMode ? 14 : parseFloat(cs.getPropertyValue('--pady'))) || 18;
+  const availW = stage.clientWidth - 2 * padx;
+  const availH = stage.clientHeight - 2 * pady;
+  const ratio = pageAspectRatio;
+  const portrait = window.innerWidth < 640;
+  let w, h;
+
+  if (portrait) {
+    w = availW; h = Math.round(w / ratio);
+    if (h > availH) { h = availH; w = Math.round(h * ratio); }
+    if (!readingMode && w > 360) { w = 360; h = Math.round(w / ratio); }
+  } else {
+    h = availH;
+    if (!readingMode) h = Math.min(Math.max(h, 320), 720);
+    w = Math.round(h * ratio);
+    if (w * 2 > availW) { w = Math.floor(availW / 2); h = Math.round(w / ratio); }
+  }
+  return { width: Math.round(w * currentZoom), height: Math.round(h * currentZoom), isPortrait: portrait };
+}
+
+function buildFlipbookDOM() {
+  const zoomContainer = $('book-zoom-container');
+  zoomContainer.innerHTML = '<div id="flipbook"></div>';
+  const container = $('flipbook');
+
+  const count = pdfPageImages.length;
+  totalPagesCount = count;
+
+  for (let i = 0; i < count; i++) {
+    const n = i + 1;
+    const isCover = (n === 1 || n === count);
+    const isLeft = (n % 2 === 0);
+    const el = document.createElement('div');
+    el.className = `book-page ${isLeft ? 'page-left' : 'page-right'}`;
+    if (isCover) el.setAttribute('data-density', 'hard');
+    el.innerHTML = `
+      <img src="${pdfPageImages[i]}" alt="Trang ${n}">
+      <div class="prepress-overlay">
+        <div class="guide-trim"></div>
+        <div class="guide-safe"></div>
+        <div class="page-tag">P.${n} · ${isLeft ? 'Trái' : 'Phải'}</div>
+      </div>`;
+    container.appendChild(el);
+  }
+  buildThumbnails(count);
+}
+
+function buildThumbnails(count) {
+  const strip = $('thumbnail-strip');
+  strip.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const btn = document.createElement('button');
+    btn.id = `thumb-${i}`;
+    btn.className = 'thumb-item';
+    btn.onclick = () => flipToPage(i);
+    btn.innerHTML = `<img src="${pdfPageImages[i]}" alt=""><span>${i + 1}</span>`;
+    strip.appendChild(btn);
+  }
+}
+
+function initPageFlip(startPageIndex = 0) {
+  if (!isPdfMode || pdfPageImages.length === 0) { renderEmptyState(); return; }
+
+  if (pageFlip) {
+    try { pageFlip.destroy(); } catch (e) { console.warn('PageFlip destroy:', e); }
+    pageFlip = null;
+  }
+
+  $('studio-footer').classList.add('show');
+  setNavVisible(true);
+  buildFlipbookDOM();
+  const dims = getBookDimensions();
+
+  pageFlip = new St.PageFlip($('flipbook'), {
+    width: dims.width, height: dims.height, size: 'fixed',
+    minWidth: 160, maxWidth: 2400, minHeight: 220, maxHeight: 3200,
+    maxShadowOpacity: 0.45, showCover: true,
+    mobileScrollSupport: currentZoom > 1,
+    usePortrait: dims.isPortrait, startPage: startPageIndex, flippingTime: 600
+  });
+  pageFlip.loadFromHTML(document.querySelectorAll('.book-page'));
+  pageFlip.on('flip', (e) => updateUIState(e.data));
+
+  $('page-slider').max = totalPagesCount - 1;
+  updateUIState(startPageIndex);
+}
+
+// Dựng lại sách (khi zoom / đổi chế độ / resize) và giữ nguyên vị trí đang xem
+function rebuild(startIdx, keepScroll) {
+  const sc = $('scroller');
+  let cx = 0.5, cy = 0.5;
+  if (keepScroll && sc.scrollWidth > 0 && sc.scrollHeight > 0) {
+    cx = (sc.scrollLeft + sc.clientWidth / 2) / sc.scrollWidth;
+    cy = (sc.scrollTop + sc.clientHeight / 2) / sc.scrollHeight;
+  }
+  initPageFlip(startIdx);
+  requestAnimationFrame(() => {
+    sc.scrollLeft = cx * sc.scrollWidth - sc.clientWidth / 2;
+    sc.scrollTop = cy * sc.scrollHeight - sc.clientHeight / 2;
+  });
+}
+
+function refreshPill() {
+  const p = $('reading-pill');
+  p.textContent = `${$('spread-indicator').textContent} · ${Math.round(currentZoom * 100)}%`;
+  p.classList.toggle('has-book', isPdfMode);
+}
+
+function updateUIState(pageIndex) {
+  const n = pageIndex + 1;
+  const spreadEl = $('spread-indicator');
+  const slider = $('page-slider');
+  const portrait = window.innerWidth < 640;
+  slider.value = pageIndex;
+
+  let active = [pageIndex];
+  if (n === 1) {
+    spreadEl.textContent = `Bìa trước — 1 / ${totalPagesCount}`;
+  } else if (n === totalPagesCount) {
+    spreadEl.textContent = `Bìa sau — ${totalPagesCount} / ${totalPagesCount}`;
+  } else if (portrait) {
+    spreadEl.textContent = `Trang ${n} / ${totalPagesCount} (${n % 2 === 0 ? 'Trái' : 'Phải'})`;
+  } else {
+    const l = (n % 2 === 0) ? n : n - 1;
+    spreadEl.textContent = `Trang ${l} (Trái) — Trang ${l + 1} (Phải)`;
+    active = [l - 1, l];
+  }
+
+  document.querySelectorAll('.thumb-item').forEach((el, idx) => el.classList.toggle('active', active.includes(idx)));
+  const strip = $('thumbnail-strip'), t = $(`thumb-${pageIndex}`);
+  if (t) strip.scrollTo({ left: t.offsetLeft - strip.clientWidth / 2 + t.clientWidth / 2, behavior: 'smooth' });
+
+  $('proofing-alert-text').textContent = 'Đang xem PDF độ phân giải cao — bật “Xén & Safe zone” để kiểm tra mép cắt.';
+  refreshPill();
+}
+
+// ==========================================
+// 2. NAVIGATION & TOOLBAR
+// ==========================================
+function flipPrev() { if (pageFlip) pageFlip.flipPrev(); }
+function flipNext() { if (pageFlip) pageFlip.flipNext(); }
+function flipToPage(i) { if (pageFlip) pageFlip.turnToPage(i); }
+
+$('page-slider').addEventListener('input', (e) => flipToPage(parseInt(e.target.value, 10)));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') flipPrev();
+  if (e.key === 'ArrowRight') flipNext();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'r') toggleReading();
+  else if (k === 'escape' && readingMode) toggleReading(false);
+  else if (readingMode && (k === '+' || k === '=')) changeZoom(0.25);
+  else if (readingMode && (k === '-' || k === '_')) changeZoom(-0.25);
+  else if (readingMode && k === '0') setZoom(1);
+  if (readingMode && k !== 'escape') wakeUI(true);
+});
+
+function toggleGuides() {
+  const on = $('book-zoom-container').classList.toggle('show-guides');
+  $('btn-toggle-guides').classList.toggle('on', on);
+}
+function toggleGutter() {
+  const on = $('book-zoom-container').classList.toggle('gutter-enabled');
+  $('btn-toggle-gutter').classList.toggle('on', on);
+}
+function setPaperStock(hex, btn) {
+  document.documentElement.style.setProperty('--paper-stock', hex);
+  document.querySelectorAll('.paper-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+let zoomTimer;
+function changeZoom(d) { setZoom(currentZoom + d); }
+function setZoom(z) {
+  const r = zoomRange();
+  z = Math.round(Math.min(Math.max(z, r.min), r.max) * 100) / 100;
+  if (z === currentZoom) return;
+  currentZoom = z;
+  $('zoom-level').textContent = `${Math.round(z * 100)}%`;
+  refreshPill();
+  clearTimeout(zoomTimer);
+  zoomTimer = setTimeout(() => { if (isPdfMode) rebuild(curIndex(), true); }, 140);
+}
+
+// ---------- Reading mode ----------
+let idleTimer = null, uiHover = false, lastMouse = null;
+
+function wakeUI(quiet) {
+  document.body.classList.remove('ui-hidden');
+  clearTimeout(idleTimer);
+  if (!readingMode) return;
+  idleTimer = setTimeout(() => {
+    const ae = document.activeElement;
+    const busy = uiHover || (ae && ae.closest && ae.closest('#top-ui, #studio-footer') && ae.matches('input'));
+    if (readingMode && !busy) document.body.classList.add('ui-hidden');
+  }, 2500);
+}
+
+async function toggleReading(force) {
+  const on = typeof force === 'boolean' ? force : !readingMode;
+  if (on === readingMode) return;
+  readingMode = on;
+  document.body.classList.toggle('reading', on);
+  $('btn-reading').classList.toggle('on', on);
+  currentZoom = 1;
+  $('zoom-level').textContent = '100%';
+  clearTimeout(zoomTimer);
+
+  if (on) {
+    wakeUI();
+    if (isPdfMode) await ensureHiRes();   // render lại nét hơn để đọc chữ nhỏ khi zoom 200%
+  } else {
+    clearTimeout(idleTimer);
+    document.body.classList.remove('ui-hidden');
+  }
+  if (isPdfMode) rebuild(curIndex(), false); else renderEmptyState();
+  refreshPill();
+}
+
+['top-ui', 'studio-footer'].forEach((id) => {
+  const el = $(id);
+  el.addEventListener('mouseenter', () => { uiHover = true; });
+  el.addEventListener('mouseleave', () => { uiHover = false; wakeUI(); });
+  el.addEventListener('focusin', () => wakeUI());
+});
+document.addEventListener('pointermove', (e) => {
+  if (!readingMode) return;
+  if (e.pointerType === 'mouse') {
+    if (!lastMouse || Math.abs(e.clientX - lastMouse.x) + Math.abs(e.clientY - lastMouse.y) > 4) wakeUI();
+    lastMouse = { x: e.clientX, y: e.clientY };
+  }
+});
+// Cảm ứng: chạm vào mép trên/dưới màn hình (hoặc nhãn trang) để hiện lại toolbar
+document.addEventListener('pointerdown', (e) => {
+  if (readingMode && e.pointerType !== 'mouse' && (e.clientY < 70 || e.clientY > window.innerHeight - 90)) wakeUI();
+});
+// Ctrl/⌘ + cuộn = zoom nội dung (chỉ trong chế độ đọc); cuộn thường = di chuyển trong trang đã zoom
+$('drop-zone').addEventListener('wheel', (e) => {
+  if (readingMode && (e.ctrlKey || e.metaKey)) { e.preventDefault(); changeZoom(e.deltaY < 0 ? 0.1 : -0.1); }
+}, { passive: false });
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen().catch(() => {});
+}
+
+// ==========================================
+// 3. PDF.JS LOADER & DRAG-DROP
+// ==========================================
+async function renderAllPages(pdf, scale, msg) {
+  const loader = $('pdf-loader'), txt = $('pdf-loader-text'), bar = $('pdf-loader-bar');
+  bar.style.width = '0';
+  loader.classList.add('show');
+  try {
+    const out = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      txt.textContent = `${msg} — trang ${p} / ${pdf.numPages}`;
+      bar.style.width = `${(p / pdf.numPages) * 100}%`;
+      const page = await pdf.getPage(p);
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = vp.width; canvas.height = vp.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      out.push(canvas.toDataURL('image/jpeg', 0.9));
+      canvas.width = 0; canvas.height = 0;
+    }
+    return out;
+  } finally {
+    loader.classList.remove('show');
+  }
+}
+
+// Chế độ đọc: render lại ở độ phân giải cao hơn nếu cần, để zoom 200% vẫn sắc nét
+async function ensureHiRes() {
+  if (!pdfDoc || !pageBase) return;
+  let cap = window.innerWidth < 768 ? 2200 : 3400;
+  if (pdfDoc.numPages > 80) cap = Math.min(cap, 2000);
+  const target = Math.min(cap / Math.max(pageBase.width, pageBase.height), 3);
+  if (target <= renderScale * 1.15) return;
+  try {
+    pdfPageImages = await renderAllPages(pdfDoc, target, 'Đang tăng độ nét cho chế độ đọc');
+    renderScale = target;
+  } catch (err) {
+    console.warn('Hi-res render lỗi, giữ bản thường:', err);
+  }
+}
+
+async function loadOriginalPDF(file) {
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const first = await pdf.getPage(1);
+    const base = first.getViewport({ scale: 1 });
+    const scale = window.innerWidth < 768 ? 1.15 : 1.75;
+
+    pdfPageImages = await renderAllPages(pdf, scale, 'Đang render');
+    pdfDoc = pdf; pageBase = base; renderScale = scale;
+    pageAspectRatio = base.width / base.height;
+    isPdfMode = true;
+    currentZoom = 1;
+    $('zoom-level').textContent = '100%';
+    if (readingMode) await ensureHiRes();
+
+    $('book-title').textContent = file.name.replace(/\.pdf$/i, '');
+    $('book-meta').textContent = `Khổ ${Math.round(base.width)} × ${Math.round(base.height)} pt · Tỷ lệ 1 : ${(base.height / base.width).toFixed(3)}`;
+    const badge = $('source-badge');
+    badge.textContent = `${pdf.numPages} trang`;
+    badge.classList.add('live');
+
+    initPageFlip(0);
+    if (readingMode) wakeUI();
+  } catch (err) {
+    console.error('Lỗi đọc PDF:', err);
+    $('proofing-alert-text').textContent = `Lỗi nạp PDF: ${err.message || 'Không thể đọc file'}`;
+  }
+}
+
+$('pdf-upload-input').addEventListener('change', (e) => {
+  if (e.target.files && e.target.files[0]) loadOriginalPDF(e.target.files[0]);
+  e.target.value = '';
+});
+
+const dropZone = $('drop-zone'), dragOverlay = $('drag-overlay');
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dragOverlay.classList.add('show'); });
+dropZone.addEventListener('dragleave', (e) => { if (!dropZone.contains(e.relatedTarget)) dragOverlay.classList.remove('show'); });
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dragOverlay.classList.remove('show');
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) loadOriginalPDF(e.dataTransfer.files[0]);
+});
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (isPdfMode && pdfPageImages.length > 0) {
+      rebuild(curIndex(), true);
+    }
+  }, 250);
+});
+
+window.onload = () => renderEmptyState();
+</script>
+</body>
+</html>
