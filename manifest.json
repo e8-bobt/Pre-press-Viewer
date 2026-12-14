@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Pre-Press Viewer",
+  "short_name": "Pre-Press Viewer",
+  "description": "ELEVENTH8 · Kiểm tra chế bản & lật trang trực quan",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8F9F0",
+  "theme_color": "#3D5919",
+  "categories": ["productivity", "utilities", "design"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    { "action": "./", "accept": { "application/pdf": [".pdf"] } }
+  ]
+}
